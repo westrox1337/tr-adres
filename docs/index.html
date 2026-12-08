@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adres düzelt ve doğrula — tr-adres</title>
+<meta name="description" content="Türkiye il, ilçe, mahalle ve posta kodu verisiyle adres düzeltme, otomatik tamamlama ve doğrulama. Tarayıcında çalışır, hiçbir yere gönderilmez.">
+<link rel="stylesheet" href="stil.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main>
+  <h1>Adres düzelt ve doğrula</h1>
+  <p class="alt">81 il, 973 ilçe ve 72.434 mahalle/köy, posta koduyla. Her şey tarayıcında çalışır; yazdığın hiçbir şey bir yere gönderilmez.</p>
+  <p id="durum" class="durum" role="status">Veri yükleniyor (yaklaşık 460 KB)…</p>
+
+  <div class="kart">
+    <label for="duzelt">Dağınık yazılmış adres</label>
+    <input id="duzelt" type="text" autocomplete="off" spellcheck="false" value="ist avcilar ambarli mah" disabled>
+    <div id="duzelt-sonuc" class="sonuc" aria-live="polite"></div>
+    <p class="soluk">Örnekler:
+      <a href="#" data-ornek="Avcilar ist">Avcilar ist</a> ·
+      <a href="#" data-ornek="KADIKOY/ISTANBUL">KADIKOY/ISTANBUL</a> ·
+      <a href="#" data-ornek="merkez">merkez</a> ·
+      <a href="#" data-ornek="Avcılar Ankara">Avcılar Ankara</a></p>
+  </div>
+
+  <div class="kart">
+    <span class="etiket">Otomatik tamamlama</span>
+    <div class="alanlar">
+      <div><label for="o-il">İl (isteğe bağlı)</label><select id="o-il" disabled><option value="">Tümü</option></select></div>
+      <div><label for="o-ilce">İlçe (isteğe bağlı)</label><select id="o-ilce" disabled><option value="">Tümü</option></select></div>
+      <div><label for="o-metin">Yazmaya başla</label><input id="o-metin" type="text" autocomplete="off" spellcheck="false" value="kad" disabled></div>
+    </div>
+    <ul id="o-liste" class="liste" aria-live="polite"></ul>
+  </div>
+
+  <div class="kart">
+    <span class="etiket">Doğrula</span>
+    <div class="alanlar">
+      <div><label for="d-il">İl</label><input id="d-il" type="text" autocomplete="off" value="Ankara" disabled></div>
+      <div><label for="d-ilce">İlçe</label><input id="d-ilce" type="text" autocomplete="off" value="Avcılar" disabled></div>
+      <div><label for="d-mah">Mahalle</label><input id="d-mah" type="text" autocomplete="off" disabled></div>
+      <div><label for="d-kod">Posta kodu</label><input id="d-kod" type="text" inputmode="numeric" autocomplete="off" disabled></div>
+    </div>
+    <p id="d-sonuc" class="sonuc" aria-live="polite"></p>
+    <p class="soluk">Doğrulama katıdır: büyük/küçük harf ve Türkçe karakter farkı sorun değil, yazım hatası geçersizdir (<em>Avcilarr</em>). Düzeltmek için yukarıdaki kutuyu kullan.</p>
+  </div>
+
+  <div class="kart">
+    <label for="p-kod">Posta kodundan mahalle bul</label>
+    <input id="p-kod" type="text" inputmode="numeric" autocomplete="off" value="34315" disabled>
+    <ul id="p-liste" class="liste" aria-live="polite"></ul>
+  </div>
+
+  <p class="soluk">Veri PTT'nin herkese açık posta kodu servisinden derlenmiştir; hakkı PTT'ye aittir. Bu araç adresin gerçekten var olduğunu değil, il/ilçe/mahalle/posta kodu uyumunu denetler.</p>
+
+  <footer>Kaynak kodu ve Python kütüphanesi:
+    <a href="https://github.com/westrox1337/tr-adres">github.com/westrox1337/tr-adres</a></footer>
+</main>
+
+<script src="tr-adres.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let T = null;
+
+  function liste(ul, adresler, tikla) {
+    ul.textContent = "";
+    for (const a of adresler) {
+      const li = document.createElement("li");
+      const b = document.createElement(tikla ? "button" : "span");
+      if (tikla) { b.type = "button"; b.className = "sec"; b.addEventListener("click", () => tikla(a)); }
+      b.textContent = a.metin;
+      li.append(b);
+      if (a.postaKodlari.length) { const s = document.createElement("small"); s.textContent = a.postaKodlari.join(", "); li.append(s); }
+      ul.append(li);
+    }
+  }
+
+  function duzelt() {
+    const m = $("duzelt").value, kutu = $("duzelt-sonuc");
+    if (!m.trim()) { kutu.textContent = ""; kutu.className = "sonuc"; return; }
+    const a = T.duzelt(m);
+    if (a) {
+      kutu.className = "sonuc iyi";
+      kutu.textContent = a.metin + (a.postaKodlari.length ? " — posta kodu " + a.postaKodlari.join(", ") : "") +
+        " (güven %" + Math.round(a.puan * 100) + ")";
+      return;
+    }
+    kutu.className = "sonuc kotu";
+    const adaylar = T.adaylar(m, 3).filter((x) => x.puan >= 0.5);
+    kutu.textContent = adaylar.length
+      ? "Güvenle düzeltilemedi, belirsiz. Olası eşleşmeler: " + adaylar.map((x) => x.metin).join(" · ")
+      : "Eşleşen bir il ya da ilçe bulunamadı.";
+  }
+
+  function tamamla() {
+    const m = $("o-metin").value;
+    const il = $("o-il").value || null, ilce = $("o-ilce").value || null;
+    if (!m.trim()) { $("o-liste").textContent = ""; return; }
+    liste($("o-liste"), T.oner(m, il, ilce), (a) => {
+      if (a.mahalle) $("o-metin").value = a.mahalle;
+      else if (a.ilce) { $("o-il").value = a.il; ilceleriDoldur(); $("o-ilce").value = a.ilce; $("o-metin").value = ""; }
+      else { $("o-il").value = a.il; ilceleriDoldur(); $("o-metin").value = ""; }
+      tamamla(); $("o-metin").focus();
+    });
+  }
+
+  function ilceleriDoldur() {
+    const il = $("o-il").value, sec = $("o-ilce");
+    sec.textContent = "";
+    sec.append(new Option("Tümü", ""));
+    if (il) for (const c of T.ilceler(il)) sec.append(new Option(c, c));
+  }
+
+  function dogrula() {
+    const v = ["d-il", "d-ilce", "d-mah", "d-kod"].map((id) => $(id).value.trim());
+    const kutu = $("d-sonuc");
+    if (!v.some(Boolean)) { kutu.textContent = ""; kutu.className = "sonuc"; return; }
+    const hatalar = T.dogrula(...v);
+    kutu.className = "sonuc " + (hatalar.length ? "kotu" : "iyi");
+    kutu.textContent = hatalar.length ? hatalar.join(". ") + "." : "Geçerli: girilen alanlar birbiriyle uyumlu.";
+  }
+
+  function postaAra() {
+    const k = $("p-kod").value.trim(), ul = $("p-liste");
+    if (!k) { ul.textContent = ""; return; }
+    const r = T.postaKoduAra(k);
+    if (!r.length) { ul.textContent = ""; const li = document.createElement("li"); li.textContent = "Bu kod PTT listesinde yok."; ul.append(li); return; }
+    liste(ul, r, null);
+  }
+
+  function baslat(t) {
+    T = t;
+    const b = T.veriBilgisi();
+    $("durum").textContent = b.il + " il, " + b.ilce + " ilçe, " + b.mahalle.toLocaleString("tr-TR") +
+      " mahalle/köy. Veri tarihi: " + b.tarih + ".";
+    for (const il of T.iller()) $("o-il").append(new Option(il, il));
+    document.querySelectorAll("input, select").forEach((e) => { e.disabled = false; });
+    $("duzelt").addEventListener("input", duzelt);
+    $("o-metin").addEventListener("input", tamamla);
+    $("o-il").addEventListener("change", () => { ilceleriDoldur(); tamamla(); });
+    $("o-ilce").addEventListener("change", tamamla);
+    ["d-il", "d-ilce", "d-mah", "d-kod"].forEach((id) => $(id).addEventListener("input", dogrula));
+    $("p-kod").addEventListener("input", postaAra);
+    document.querySelectorAll("[data-ornek]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault(); $("duzelt").value = a.dataset.ornek; duzelt(); $("duzelt").focus();
+    }));
+    duzelt(); tamamla(); dogrula(); postaAra();
+  }
+
+  TrAdres.yukle("adres.json.gz").then(baslat).catch((e) => {
+    $("durum").className = "durum kotu";
+    $("durum").textContent = "Veri yüklenemedi: " + e.message + ". Sayfayı bir web sunucusundan açın (file:// çalışmaz) ve tarayıcınız güncel olsun.";
+  });
+</script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 Türkiye il, ilçe, mahalle ve posta kodu verisi ile adres araçları. Bağımlılık yok, veri pakette gelir (internet gerekmez).
 
+**Tarayıcıda dene:** https://westrox1337.github.io/tr-adres/
+
 - **Doğrulama:** bu ilçe bu ilde mi? mahalle ilçeye, posta kodu mahalleye uyuyor mu?
 - **Türkçe duyarlı otomatik tamamlama:** `avc` → Avcılar, `CANKAYA` → Çankaya, küçük yazım hatalarına tolerans.
 - **Düzeltme:** `"Avcilar ist"` → `Avcılar, İstanbul`. Büyük/küçük harf, `ı/i`, `ç ğ ş ö ü` ve ayraç farkı sorun değil.
