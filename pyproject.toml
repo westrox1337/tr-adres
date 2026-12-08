@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tr-adres"
+version = "0.1.0"
+description = "Türkiye il, ilçe, mahalle ve posta kodu verisi; doğrulama, Türkçe duyarlı otomatik tamamlama ve adres düzeltme. Bağımlılık yok."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "westrox1337" }]
+keywords = ["turkiye", "adres", "il", "ilce", "mahalle", "posta-kodu", "ptt", "turkish"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Natural Language :: Turkish",
+]
+
+[project.scripts]
+tr-adres = "tr_adres.__main__:main"
+
+[tool.setuptools]
+packages = ["tr_adres"]
+
+[tool.setuptools.package-data]
+tr_adres = ["veri/adres.json.gz"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
